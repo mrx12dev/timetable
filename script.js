@@ -1,0 +1,268 @@
+const MIN_WEEK = 13;
+const MAX_WEEKS = 19;
+let currentWeek = 15;
+
+const courses = {
+  DS: {
+    name: "Data Structure",
+    instructor: "Ms. Fang Yuan",
+    room: "201",
+    color: "bg-DataStructure",
+    modalGrad: "from-blue-600 to-indigo-600",
+  },
+  DM: {
+    name: "Discrete Mathematics",
+    instructor: "Ms. Shao Huiyan",
+    room: "101",
+    color: "bg-DiscreteMath",
+    modalGrad: "from-sky-600 to-blue-600",
+  },
+  LA: {
+    name: "Linear Algebra",
+    instructor: "Ms. Liu Yan",
+    room: "101",
+    color: "bg-LinearAlgebra",
+    modalGrad: "from-indigo-600 to-violet-600",
+  },
+  CC: {
+    name: "Comprehensive Chinese III",
+    instructor: "Ms. Yang Yanqing",
+    color: "bg-Chinese",
+    modalGrad: "from-rose-600 to-pink-600",
+  },
+  EC: {
+    name: "English Composition",
+    instructor: "Ms. Wu Jie",
+    color: "bg-English",
+    modalGrad: "from-teal-600 to-emerald-600",
+  },
+  CET: {
+    name: "Circuit & Electronic Tech",
+    instructor: "Ms. Chu Ran",
+    color: "bg-Circuit",
+    modalGrad: "from-amber-600 to-orange-600",
+  },
+  OC: {
+    name: "Overview of China",
+    instructor: "Ms. Yu Yan",
+    room: "101",
+    color: "bg-China",
+    modalGrad: "from-pink-600 to-rose-600",
+  },
+};
+
+const timeSlots = [
+  { id: "T1", start: "08:00", end: "09:40", raw: "08:00 - 09:40" },
+  { id: "T2", start: "10:05", end: "11:45", raw: "10:05 - 11:45" },
+  { id: "T3", start: "13:20", end: "14:55", raw: "13:20 - 14:55" },
+  { id: "T4", start: "15:15", end: "16:50", raw: "15:15 - 16:50" },
+];
+
+const schedule = [
+  // Monday (0)
+  {
+    T1: [],
+    T2: [
+      { id: "DM", weeks: "1-4,7-14", room: "101" },
+      { id: "CET", weeks: "15", room: "506", title: "Circuit Exp 2 (Ex 2)" },
+      { id: "CET", weeks: "16", room: "506", title: "Circuit Exp 4 (Ex 4)" },
+    ],
+    T3: [
+      { id: "DS", weeks: "1-4,7-16", room: "201" },
+      {
+        id: "DS",
+        weeks: "17",
+        room: "201",
+        title: "Data Structure Project Week",
+      },
+    ],
+    T4: [
+      { id: "DS", weeks: "1-4,7-16", room: "201" },
+      {
+        id: "DS",
+        weeks: "17",
+        room: "201",
+        title: "Data Structure Project Week",
+      },
+    ],
+  },
+  // Tuesday (1)
+  {
+    T1: [{ id: "CC", weeks: "1-4,7-18", room: "101" }],
+    T2: [{ id: "CET", weeks: "1-3", room: "101" }],
+    T3: [{ id: "EC", weeks: "1-4", room: "101" }],
+    T4: [],
+  },
+  // Wednesday (2)
+  {
+    T1: [{ id: "DM", weeks: "1-4,7-14", room: "101" }],
+    T2: [
+      { id: "EC", weeks: "1-4", room: "201" },
+      {
+        id: "CET",
+        weeks: "13",
+        room: "201",
+        title: "Circuit & Electronic Tech Exam",
+      },
+    ],
+    T3: [{ id: "OC", weeks: "8-19", room: "101" }],
+    T4: [{ id: "OC", weeks: "8-19", room: "101" }],
+  },
+  // Thursday (3)
+  {
+    T1: [{ id: "LA", weeks: "3-4", room: "101" }],
+    T2: [{ id: "LA", weeks: "3-4", room: "101" }],
+    T3: [
+      { id: "LA", weeks: "7-11", room: "101" },
+      { id: "LA", weeks: "13", room: "101", title: "Linear Algebra Exam" },
+      { id: "CET", weeks: "14", room: "506", title: "Circuit Exp 1 (Ex 1)" },
+      { id: "CET", weeks: "15", room: "506", title: "Circuit Exp 3 (Ex 3)" },
+    ],
+    T4: [
+      { id: "CET", weeks: "2-4,6-8", room: "101" },
+      { id: "LA", weeks: "9-12", room: "101" },
+    ],
+  },
+  // Friday (4)
+  {
+    T1: [{ id: "EC", weeks: "7-10", room: "201" }],
+    T2: [{ id: "CC", weeks: "1-3,6-18", room: "201" }],
+    T3: [
+      {
+        id: "CC",
+        weeks: "11,14",
+        room: "201",
+        title: "Comprehensive Chinese III (Extra)",
+      },
+    ],
+    T4: [],
+  },
+];
+
+function isWeekActive(ruleStr, targetWeek) {
+  if (!ruleStr) return false;
+  return ruleStr.split(",").some((part) => {
+    if (part.includes("-")) {
+      const [start, end] = part.split("-").map(Number);
+      return targetWeek >= start && targetWeek <= end;
+    }
+    return targetWeek === Number(part);
+  });
+}
+
+function init() {
+  const selector = document.getElementById("weekSelector");
+  for (let i = MIN_WEEK; i <= MAX_WEEKS; i++) {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.text = `Week ${i}`;
+    selector.appendChild(opt);
+  }
+  if (
+    localStorage.theme === "dark" ||
+    (!("theme" in localStorage) &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches)
+  ) {
+    document.documentElement.classList.add("dark");
+  }
+  renderWeek(currentWeek);
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  html.classList.toggle("dark");
+  localStorage.theme = html.classList.contains("dark") ? "dark" : "light";
+}
+
+function changeWeek(delta) {
+  const newWeek = currentWeek + delta;
+  if (newWeek >= MIN_WEEK && newWeek <= MAX_WEEKS) renderWeek(newWeek);
+}
+
+function jumpToWeek(weekVal) {
+  renderWeek(parseInt(weekVal));
+}
+
+function renderWeek(week) {
+  currentWeek = week;
+  document.getElementById("weekSelector").value = week;
+
+  const body = document.getElementById("timetableBody");
+  body.innerHTML = "";
+
+  timeSlots.forEach((slot) => {
+    const timeCell = document.createElement("div");
+    timeCell.className =
+      "tt-time text-[9px] md:text-xs text-slate-600 dark:text-slate-400 tracking-wide leading-tight";
+    timeCell.innerHTML = `<div>${slot.start}<br><span class='hidden md:inline text-slate-400 text-[9px]'>to<br></span><span class='md:hidden text-slate-400'>–<br></span>${slot.end}</div>`;
+    body.appendChild(timeCell);
+
+    for (let day = 0; day < 5; day++) {
+      const cell = document.createElement("div");
+      cell.className = "tt-cell animate-fade";
+
+      const activeClass = schedule[day][slot.id].find((c) =>
+        isWeekActive(c.weeks, week),
+      );
+      if (activeClass) {
+        const courseInfo = courses[activeClass.id];
+        const roomInfo = activeClass.room || courseInfo.room || "—";
+        const title = activeClass.title || courseInfo.name;
+
+        cell.innerHTML = `
+                            <div class="course-card rounded-lg md:rounded-xl p-1 md:p-2 cursor-pointer flex flex-col justify-between overflow-hidden border ${courseInfo.color} border-black/5 dark:border-white/5"
+                                 onclick="openModal('${activeClass.id}', '${activeClass.weeks}', '${roomInfo}', '${slot.raw}', '${title}')">
+                                <div class="font-bold text-[9px] md:text-[13px] leading-tight md:leading-snug line-clamp-5 md:line-clamp-3">${title}</div>
+                                <div class="mt-0.5 md:mt-1 flex justify-between items-end text-[8px] md:text-[11px] opacity-90 font-medium">
+                                    <span class="hidden md:block truncate pr-1">${courseInfo.instructor}</span>
+                                    <span class="bg-black/5 dark:bg-white/10 px-1 py-0.5 rounded whitespace-nowrap">Rm ${roomInfo}</span>
+                                </div>
+                            </div>`;
+      }
+      body.appendChild(cell);
+    }
+  });
+}
+
+function openModal(courseId, weeks, room, time, title) {
+  const course = courses[courseId];
+  document.getElementById("modalTitle").textContent = title || course.name;
+  document.getElementById("modalInstructor").textContent = course.instructor;
+  document.getElementById("modalRoom").textContent = "Room " + room;
+  document.getElementById("modalTime").textContent = time;
+  document.getElementById("modalWeeks").textContent = "Weeks " + weeks;
+  document.getElementById("modalHeader").className =
+    `p-5 text-white bg-gradient-to-r ${course.modalGrad}`;
+
+  const modal = document.getElementById("courseModal");
+  const content = document.getElementById("modalContent");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  requestAnimationFrame(() => {
+    content.classList.remove("scale-95");
+    content.classList.add("scale-100");
+  });
+}
+
+function closeModal(e) {
+  if (e && e.target !== e.currentTarget) return;
+  const modal = document.getElementById("courseModal");
+  const content = document.getElementById("modalContent");
+  content.classList.remove("scale-100");
+  content.classList.add("scale-95");
+  setTimeout(() => {
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }, 150);
+}
+
+document.addEventListener("keydown", (e) => {
+  if (document.getElementById("courseModal").classList.contains("hidden")) {
+    if (e.key === "ArrowLeft") changeWeek(-1);
+    if (e.key === "ArrowRight") changeWeek(1);
+  } else if (e.key === "Escape") {
+    closeModal();
+  }
+});
+
+window.onload = init;
