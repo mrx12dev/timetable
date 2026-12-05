@@ -1,4 +1,4 @@
-const MIN_WEEK = 13;
+const MIN_WEEK = 15;
 const MAX_WEEKS = 19;
 let currentWeek = 15;
 
