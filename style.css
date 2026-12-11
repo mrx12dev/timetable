@@ -79,7 +79,7 @@ select option {
     border-bottom-color: #27272a;
 }
 
-.tt-grid> :nth-child(6n) {
+.tt-grid > :nth-child(6n) {
     border-right: none;
 }
 
@@ -149,7 +149,7 @@ select option {
     }
 }
 
-.tt-cell>.course-card {
+.tt-cell > .course-card {
     height: 100%;
     width: 100%;
 }
@@ -157,6 +157,7 @@ select option {
 .course-card {
     overflow-wrap: anywhere;
     hyphens: auto;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .table-wrapper::-webkit-scrollbar {
@@ -223,7 +224,6 @@ select option {
 }
 
 @media (min-width: 768px) {
-
     .bg-DataStructure,
     .bg-DiscreteMath,
     .bg-LinearAlgebra,
@@ -268,10 +268,6 @@ select option {
 .dark .bg-China {
     background: linear-gradient(135deg, rgba(236, 72, 153, 0.2), rgba(236, 72, 153, 0.08));
     color: #f9a8d4;
-}
-
-.course-card {
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @media (hover: hover) {

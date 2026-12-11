@@ -1,6 +1,6 @@
-const MIN_WEEK = 15;
+const MIN_WEEK = 16;
 const MAX_WEEKS = 19;
-let currentWeek = 15;
+let currentWeek = 16;
 
 const courses = {
   DS: {
@@ -27,18 +27,21 @@ const courses = {
   CC: {
     name: "Comprehensive Chinese III",
     instructor: "Ms. Yang Yanqing",
+    room: "Online",
     color: "bg-Chinese",
     modalGrad: "from-rose-600 to-pink-600",
   },
   EC: {
     name: "English Composition",
     instructor: "Ms. Wu Jie",
+    room: "101",
     color: "bg-English",
     modalGrad: "from-teal-600 to-emerald-600",
   },
   CET: {
     name: "Circuit & Electronic Tech",
     instructor: "Ms. Chu Ran",
+    room: "506",
     color: "bg-Circuit",
     modalGrad: "from-amber-600 to-orange-600",
   },
@@ -63,12 +66,15 @@ const schedule = [
   {
     T1: [],
     T2: [
-      { id: "DM", weeks: "1-4,7-14", room: "101" },
-      { id: "CET", weeks: "15", room: "506", title: "Circuit Exp 2 (Ex 2)" },
-      { id: "CET", weeks: "16", room: "506", title: "Circuit Exp 4 (Ex 4)" },
+      {
+        id: "CET",
+        weeks: "16",
+        room: "506",
+        title: "Circuit Exp 4 (Ex 4) (Canceled)",
+      },
     ],
     T3: [
-      { id: "DS", weeks: "1-4,7-16", room: "201" },
+      { id: "DS", weeks: "16", room: "201" },
       {
         id: "DS",
         weeks: "17",
@@ -77,7 +83,7 @@ const schedule = [
       },
     ],
     T4: [
-      { id: "DS", weeks: "1-4,7-16", room: "201" },
+      { id: "DS", weeks: "16", room: "201" },
       {
         id: "DS",
         weeks: "17",
@@ -88,51 +94,43 @@ const schedule = [
   },
   // Tuesday (1)
   {
-    T1: [{ id: "CC", weeks: "1-4,7-18", room: "101" }],
-    T2: [{ id: "CET", weeks: "1-3", room: "101" }],
-    T3: [{ id: "EC", weeks: "1-4", room: "101" }],
+    T1: [{ id: "CC", weeks: "16-18", room: "Online" }],
+    T2: [],
+    T3: [],
     T4: [],
   },
   // Wednesday (2)
   {
-    T1: [{ id: "DM", weeks: "1-4,7-14", room: "101" }],
-    T2: [
-      { id: "EC", weeks: "1-4", room: "201" },
-      {
-        id: "CET",
-        weeks: "13",
-        room: "201",
-        title: "Circuit & Electronic Tech Exam",
-      },
-    ],
-    T3: [{ id: "OC", weeks: "8-19", room: "101" }],
-    T4: [{ id: "OC", weeks: "8-19", room: "101" }],
+    T1: [],
+    T2: [],
+    T3: [{ id: "OC", weeks: "16-18", room: "101" }],
+    T4: [{ id: "OC", weeks: "16-18", room: "101" }],
   },
   // Thursday (3)
   {
-    T1: [{ id: "LA", weeks: "3-4", room: "101" }],
-    T2: [{ id: "LA", weeks: "3-4", room: "101" }],
-    T3: [
-      { id: "LA", weeks: "7-11", room: "101" },
-      { id: "LA", weeks: "13", room: "101", title: "Linear Algebra Exam" },
-      { id: "CET", weeks: "14", room: "506", title: "Circuit Exp 1 (Ex 1)" },
-      { id: "CET", weeks: "15", room: "506", title: "Circuit Exp 3 (Ex 3)" },
+    T1: [],
+    T2: [
+      {
+        id: "CC",
+        weeks: "18",
+        room: "201",
+        time: "10:00 - 11:30",
+        title: "Comprehensive Chinese III Exam",
+      },
     ],
-    T4: [
-      { id: "CET", weeks: "2-4,6-8", room: "101" },
-      { id: "LA", weeks: "9-12", room: "101" },
-    ],
+    T3: [],
+    T4: [],
   },
   // Friday (4)
   {
-    T1: [{ id: "EC", weeks: "7-10", room: "201" }],
-    T2: [{ id: "CC", weeks: "1-3,6-18", room: "201" }],
+    T1: [],
+    T2: [{ id: "CC", weeks: "16-17", room: "Online" }],
     T3: [
       {
-        id: "CC",
-        weeks: "11,14",
-        room: "201",
-        title: "Comprehensive Chinese III (Extra)",
+        id: "DM",
+        weeks: "16",
+        room: "101",
+        title: "Discrete Mathematics Exam",
       },
     ],
     T4: [],
@@ -150,6 +148,14 @@ function isWeekActive(ruleStr, targetWeek) {
   });
 }
 
+function formatLocationBadge(room) {
+  return room.toLowerCase() === "online" ? "Online" : `Rm ${room}`;
+}
+
+function formatLocationModal(room) {
+  return room.toLowerCase() === "online" ? "Online" : `Room ${room}`;
+}
+
 function init() {
   const selector = document.getElementById("weekSelector");
   for (let i = MIN_WEEK; i <= MAX_WEEKS; i++) {
@@ -158,6 +164,7 @@ function init() {
     opt.text = `Week ${i}`;
     selector.appendChild(opt);
   }
+
   if (
     localStorage.theme === "dark" ||
     (!("theme" in localStorage) &&
@@ -165,6 +172,19 @@ function init() {
   ) {
     document.documentElement.classList.add("dark");
   }
+
+  document.getElementById("timetableBody").addEventListener("click", (e) => {
+    const card = e.target.closest(".course-card");
+    if (!card) return;
+    openModal(
+      card.dataset.courseId,
+      card.dataset.weeks,
+      card.dataset.room,
+      card.dataset.time,
+      card.dataset.title,
+    );
+  });
+
   renderWeek(currentWeek);
 }
 
@@ -176,16 +196,20 @@ function toggleTheme() {
 
 function changeWeek(delta) {
   const newWeek = currentWeek + delta;
-  if (newWeek >= MIN_WEEK && newWeek <= MAX_WEEKS) renderWeek(newWeek);
+  if (newWeek >= MIN_WEEK && newWeek <= MAX_WEEKS) {
+    renderWeek(newWeek);
+  }
 }
 
 function jumpToWeek(weekVal) {
-  renderWeek(parseInt(weekVal));
+  renderWeek(parseInt(weekVal, 10));
 }
 
 function renderWeek(week) {
   currentWeek = week;
   document.getElementById("weekSelector").value = week;
+  document.getElementById("prevWeekBtn").disabled = week <= MIN_WEEK;
+  document.getElementById("nextWeekBtn").disabled = week >= MAX_WEEKS;
 
   const body = document.getElementById("timetableBody");
   body.innerHTML = "";
@@ -194,7 +218,7 @@ function renderWeek(week) {
     const timeCell = document.createElement("div");
     timeCell.className =
       "tt-time text-[9px] md:text-xs text-slate-600 dark:text-slate-400 tracking-wide leading-tight";
-    timeCell.innerHTML = `<div>${slot.start}<br><span class='hidden md:inline text-slate-400 text-[9px]'>to<br></span><span class='md:hidden text-slate-400'>–<br></span>${slot.end}</div>`;
+    timeCell.innerHTML = `<div>${slot.start}<br><span class="hidden md:inline text-slate-400 text-[9px]">to<br></span><span class="md:hidden text-slate-400">–<br></span>${slot.end}</div>`;
     body.appendChild(timeCell);
 
     for (let day = 0; day < 5; day++) {
@@ -204,21 +228,35 @@ function renderWeek(week) {
       const activeClass = schedule[day][slot.id].find((c) =>
         isWeekActive(c.weeks, week),
       );
+
       if (activeClass) {
         const courseInfo = courses[activeClass.id];
         const roomInfo = activeClass.room || courseInfo.room || "—";
         const title = activeClass.title || courseInfo.name;
+        const displayTime = activeClass.time || slot.raw;
 
-        cell.innerHTML = `
-                            <div class="course-card rounded-lg md:rounded-xl p-1 md:p-2 cursor-pointer flex flex-col justify-between overflow-hidden border ${courseInfo.color} border-black/5 dark:border-white/5"
-                                 onclick="openModal('${activeClass.id}', '${activeClass.weeks}', '${roomInfo}', '${slot.raw}', '${title}')">
-                                <div class="font-bold text-[9px] md:text-[13px] leading-tight md:leading-snug line-clamp-5 md:line-clamp-3">${title}</div>
-                                <div class="mt-0.5 md:mt-1 flex justify-between items-end text-[8px] md:text-[11px] opacity-90 font-medium">
-                                    <span class="hidden md:block truncate pr-1">${courseInfo.instructor}</span>
-                                    <span class="bg-black/5 dark:bg-white/10 px-1 py-0.5 rounded whitespace-nowrap">Rm ${roomInfo}</span>
-                                </div>
-                            </div>`;
+        const card = document.createElement("div");
+        card.className = `course-card rounded-lg md:rounded-xl p-1 md:p-2 cursor-pointer flex flex-col justify-between overflow-hidden border ${courseInfo.color} border-black/5 dark:border-white/5`;
+        card.dataset.courseId = activeClass.id;
+        card.dataset.weeks = activeClass.weeks;
+        card.dataset.room = roomInfo;
+        card.dataset.time = displayTime;
+        card.dataset.title = title;
+
+        const subText = activeClass.time
+          ? activeClass.time
+          : courseInfo.instructor;
+
+        card.innerHTML = `
+          <div class="font-bold text-[9px] md:text-[13px] leading-tight md:leading-snug line-clamp-5 md:line-clamp-3">${title}</div>
+          <div class="mt-0.5 md:mt-1 flex justify-between items-end text-[8px] md:text-[11px] opacity-90 font-medium">
+            <span class="hidden md:block truncate pr-1">${subText}</span>
+            <span class="bg-black/5 dark:bg-white/10 px-1 py-0.5 rounded whitespace-nowrap">${formatLocationBadge(roomInfo)}</span>
+          </div>
+        `;
+        cell.appendChild(card);
       }
+
       body.appendChild(cell);
     }
   });
@@ -228,9 +266,9 @@ function openModal(courseId, weeks, room, time, title) {
   const course = courses[courseId];
   document.getElementById("modalTitle").textContent = title || course.name;
   document.getElementById("modalInstructor").textContent = course.instructor;
-  document.getElementById("modalRoom").textContent = "Room " + room;
+  document.getElementById("modalRoom").textContent = formatLocationModal(room);
   document.getElementById("modalTime").textContent = time;
-  document.getElementById("modalWeeks").textContent = "Weeks " + weeks;
+  document.getElementById("modalWeeks").textContent = `Week${weeks.includes("-") || weeks.includes(",") ? "s" : ""} ${weeks}`;
   document.getElementById("modalHeader").className =
     `p-5 text-white bg-gradient-to-r ${course.modalGrad}`;
 
